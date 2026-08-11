@@ -1,0 +1,76 @@
+name: Проверка и GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-and-build:
+    name: Тесты и веб-сборка
+    runs-on: ubuntu-latest
+    steps:
+      - name: Получить исходный код
+        uses: actions/checkout@v7
+
+      - name: Настроить Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Установить зависимости
+        run: npm ci
+
+      - name: Проверить совместимость Expo
+        run: npx expo install --check
+
+      - name: Проверить типы
+        run: npm run typecheck
+
+      - name: Выполнить линтинг
+        run: npm run lint
+
+      - name: Выполнить тесты
+        run: npm run test:ci
+
+      - name: Собрать веб-приложение
+        run: npm run build:web
+
+      - name: Подготовить GitHub Pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v6
+
+      - name: Отключить Jekyll
+        if: github.event_name != 'pull_request'
+        run: touch dist/.nojekyll
+
+      - name: Загрузить сайт
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    name: Опубликовать веб-демо
+    if: github.event_name != 'pull_request'
+    needs: verify-and-build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Развернуть GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "Деловые заметки",
+    "slug": "synergy-notes-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "synergynotes",
+    "newArchEnabled": true,
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#F4F6FB"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ru.synergy.practice.notes"
+    },
+    "android": {
+      "package": "ru.synergy.practice.notes",
+      "adaptiveIcon": {
+        "backgroundColor": "#25365F"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "Деловые заметки"
+    },
+    "experiments": {
+      "baseUrl": "/synergy-notes-mobile"
+    },
+    "plugins": [
+      "expo-sqlite"
+    ]
+  }
+}
