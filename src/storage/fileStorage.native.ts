@@ -29,6 +29,19 @@ export function createFileStorage(): NotesStorage {
     }
   }
 
+  function removeBackupFile(): void {
+    try {
+      if (backupFile.exists) backupFile.delete();
+    } catch {
+      // A stale backup is removed again after the primary file is validated.
+    }
+  }
+
+  function removeRecoveryFiles(): void {
+    removeTemporaryFile();
+    removeBackupFile();
+  }
+
   async function restoreFrom(source: File): Promise<void> {
     await source.copy(notesFile, { overwrite: true });
     await readValidated(notesFile);
@@ -60,9 +73,17 @@ export function createFileStorage(): NotesStorage {
       await temporaryFile.copy(notesFile, { overwrite: true });
       const saved = await readValidated(notesFile);
       if (JSON.stringify(saved) !== JSON.stringify(ordered)) throw new Error();
-      removeTemporaryFile();
+      removeRecoveryFiles();
     } catch {
       let previousPreserved = false;
+      if (!attemptedPrimaryWrite && notesFile.exists) {
+        try {
+          await readValidated(notesFile);
+          previousPreserved = true;
+        } catch {
+          // Continue with the verified transaction backup when available.
+        }
+      }
       if (original) {
         try {
           if (!attemptedPrimaryWrite) {
@@ -87,11 +108,15 @@ export function createFileStorage(): NotesStorage {
         }
       }
 
-      if (previousPreserved || !temporaryVerified) removeTemporaryFile();
+      if (previousPreserved) removeRecoveryFiles();
+      else if (!temporaryVerified) removeTemporaryFile();
+      const recoveryAvailable = temporaryFile.exists || backupFile.exists;
       throw new Error(
         previousPreserved
           ? 'Не удалось сохранить JSON-файл. Предыдущая версия успешно восстановлена.'
-          : 'Не удалось сохранить JSON-файл. Временная или резервная копия сохранена для восстановления.',
+          : recoveryAvailable
+            ? 'Не удалось сохранить JSON-файл. Временная или резервная копия сохранена для восстановления.'
+            : 'Не удалось подготовить JSON-файл. Сохранённые данные не были изменены.',
       );
     }
   }
@@ -102,7 +127,7 @@ export function createFileStorage(): NotesStorage {
     if (notesFile.exists) {
       try {
         await readValidated(notesFile);
-        removeTemporaryFile();
+        removeRecoveryFiles();
         return;
       } catch {
         // Recover below from the complete temporary or backup copy.
@@ -113,7 +138,7 @@ export function createFileStorage(): NotesStorage {
       try {
         await readValidated(temporaryFile);
         await restoreFrom(temporaryFile);
-        removeTemporaryFile();
+        removeRecoveryFiles();
         return;
       } catch {
         // Fall through to the last known good backup.
@@ -124,7 +149,7 @@ export function createFileStorage(): NotesStorage {
       try {
         await readValidated(backupFile);
         await restoreFrom(backupFile);
-        removeTemporaryFile();
+        removeRecoveryFiles();
         return;
       } catch {
         throw new Error('JSON-хранилище повреждено: автоматическое восстановление не удалось.');

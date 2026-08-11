@@ -47,7 +47,13 @@ export function NoteEditor({
         style={styles.overlay}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Закрыть редактор" />
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+          disabled={saving}
+          accessibilityLabel="Закрыть редактор"
+          accessibilityState={{ disabled: saving }}
+        />
         <View style={styles.dialog} accessibilityViewIsModal>
           <View style={styles.header}>
             <View style={styles.headerIcon}>
@@ -62,6 +68,8 @@ export function NoteEditor({
               accessibilityRole="button"
               accessibilityLabel="Закрыть"
               onPress={onClose}
+              disabled={saving}
+              accessibilityState={{ disabled: saving }}
               style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}
             >
               <Ionicons name="close" size={22} color={colors.inkMuted} />

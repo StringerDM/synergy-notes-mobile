@@ -155,6 +155,7 @@ export default function App() {
   }
 
   function requestCloseEditor(): void {
+    if (busy) return;
     const changed =
       editorBaseline &&
       (Object.keys(draft) as NoteField[]).some((field) => draft[field] !== editorBaseline[field]);
