@@ -27,7 +27,12 @@ export function Snackbar({ message, actionLabel, onAction, onClose }: SnackbarPr
           <Text style={styles.actionText}>{actionLabel}</Text>
         </Pressable>
       ) : null}
-      <Pressable accessibilityRole="button" accessibilityLabel="Закрыть уведомление" onPress={onClose}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Закрыть уведомление"
+        onPress={onClose}
+        style={({ pressed }) => [styles.close, pressed && styles.pressed]}
+      >
         <Ionicons name="close" size={19} color="#BAC3D5" />
       </Pressable>
     </View>
@@ -56,7 +61,8 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
   message: { color: colors.paper, fontSize: 13, fontWeight: '700', flex: 1 },
-  action: { paddingHorizontal: 8, paddingVertical: 7 },
+  action: { minHeight: 44, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
   actionText: { color: '#FF8791', fontSize: 12, fontWeight: '900' },
+  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -9 },
   pressed: { opacity: 0.65 },
 });

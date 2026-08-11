@@ -94,7 +94,6 @@ export function NoteEditor({
                   error={errors.date}
                   onChangeText={(value) => onChange('date', value)}
                   maxLength={10}
-                  inputMode="numeric"
                 />
               </View>
               <View style={styles.rowField}>
@@ -106,7 +105,6 @@ export function NoteEditor({
                   error={errors.time}
                   onChangeText={(value) => onChange('time', value)}
                   maxLength={5}
-                  inputMode="numeric"
                 />
               </View>
             </View>
@@ -171,7 +169,6 @@ interface FieldProps {
   maxLength: number;
   multiline?: boolean;
   autoFocus?: boolean;
-  inputMode?: 'text' | 'numeric';
 }
 
 function Field({ label, error, multiline, ...inputProps }: FieldProps) {
@@ -181,7 +178,7 @@ function Field({ label, error, multiline, ...inputProps }: FieldProps) {
       <TextInput
         {...inputProps}
         accessibilityLabel={label}
-        placeholderTextColor="#929BB0"
+        placeholderTextColor={colors.inkMuted}
         selectionColor={colors.red}
         style={[styles.input, multiline && styles.textarea, error && styles.inputError]}
         textAlignVertical={multiline ? 'top' : 'center'}
@@ -234,8 +231,8 @@ const styles = StyleSheet.create({
   eyebrow: { color: colors.red, fontSize: 10, letterSpacing: 1.1, fontWeight: '900' },
   title: { color: colors.ink, fontSize: 20, fontWeight: '900', marginTop: 2 },
   closeButton: {
-    width: 38,
-    height: 38,
+    width: 44,
+    height: 44,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',

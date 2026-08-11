@@ -79,7 +79,7 @@ describe('StorageCoordinator', () => {
     });
     const count = await coordinator.addDemo('sqlite', [note('demo-1', 'Новая'), note('demo-2')]);
     expect(count).toBe(2);
-    expect((await coordinator.list('sqlite')).find((item) => item.id === 'demo-1')?.title).toBe('Новая');
+    expect((await coordinator.list('sqlite')).find((item) => item.id === 'demo-1')?.title).toBe('Старая');
   });
 
   test('transfers and merges modes while preserving source', async () => {
@@ -98,5 +98,18 @@ describe('StorageCoordinator', () => {
     await expect(coordinator.transfer('sqlite', 'sqlite')).rejects.toThrow(
       'Режимы источника и назначения должны различаться',
     );
+  });
+
+  test('keeps a newer target edit during a repeated transfer', async () => {
+    const source = { ...note('n1', 'Старая версия'), updatedAt: '2026-08-11T08:00:00.000Z' };
+    const target = { ...note('n1', 'Новая версия'), updatedAt: '2026-08-11T09:00:00.000Z' };
+    const coordinator = new StorageCoordinator({
+      sqlite: memoryStorage([source]),
+      json: memoryStorage([target]),
+    });
+
+    await coordinator.transfer('sqlite', 'json');
+
+    expect((await coordinator.list('json')).find((item) => item.id === 'n1')?.title).toBe('Новая версия');
   });
 });

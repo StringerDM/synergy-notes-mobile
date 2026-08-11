@@ -5,7 +5,6 @@ import {
   ActivityIndicator,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,6 +12,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { ConfirmDialog } from './src/components/ConfirmDialog';
 import { NoteCard } from './src/components/NoteCard';
@@ -42,6 +42,7 @@ type ConfirmState =
   | { kind: 'delete'; note: Note }
   | { kind: 'transfer' }
   | { kind: 'clear' }
+  | { kind: 'discard' }
   | null;
 
 interface DeletedNote {
@@ -67,6 +68,7 @@ export default function App() {
   const [editorVisible, setEditorVisible] = useState(false);
   const [editingNote, setEditingNote] = useState<Note | null>(null);
   const [draft, setDraft] = useState<NoteDraft>(() => createEmptyDraft());
+  const [editorBaseline, setEditorBaseline] = useState<NoteDraft | null>(null);
   const [validationErrors, setValidationErrors] = useState<NoteValidationErrors>({});
 
   const [confirm, setConfirm] = useState<ConfirmState>(null);
@@ -82,11 +84,7 @@ export default function App() {
     async function initialize() {
       try {
         await coordinator.initialize();
-        let initial = await coordinator.list('sqlite');
-        if (initial.length === 0) {
-          await coordinator.addDemo('sqlite', createDemoNotes());
-          initial = await coordinator.list('sqlite');
-        }
+        const initial = await coordinator.list('sqlite');
         if (active) setNotes(initial);
       } catch (reason) {
         if (active) setError(getErrorMessage(reason));
@@ -108,6 +106,7 @@ export default function App() {
 
   function notify(message: string, keepForUndo = false): void {
     if (toastTimer.current) clearTimeout(toastTimer.current);
+    if (!keepForUndo) setDeleted(null);
     setToast(message);
     toastTimer.current = setTimeout(
       () => {
@@ -131,15 +130,19 @@ export default function App() {
   }
 
   function openCreate(): void {
+    const nextDraft = createEmptyDraft();
     setEditingNote(null);
-    setDraft(createEmptyDraft());
+    setDraft(nextDraft);
+    setEditorBaseline(nextDraft);
     setValidationErrors({});
     setEditorVisible(true);
   }
 
   function openEdit(note: Note): void {
+    const nextDraft = { title: note.title, date: note.date, time: note.time, content: note.content };
     setEditingNote(note);
-    setDraft({ title: note.title, date: note.date, time: note.time, content: note.content });
+    setDraft(nextDraft);
+    setEditorBaseline(nextDraft);
     setValidationErrors({});
     setEditorVisible(true);
   }
@@ -147,7 +150,19 @@ export default function App() {
   function closeEditor(): void {
     if (busy) return;
     setEditorVisible(false);
+    setEditorBaseline(null);
     setValidationErrors({});
+  }
+
+  function requestCloseEditor(): void {
+    const changed =
+      editorBaseline &&
+      (Object.keys(draft) as NoteField[]).some((field) => draft[field] !== editorBaseline[field]);
+    if (changed) {
+      setConfirm({ kind: 'discard' });
+      return;
+    }
+    closeEditor();
   }
 
   function updateDraft(field: NoteField, value: string): void {
@@ -170,6 +185,7 @@ export default function App() {
       await refresh(mode);
       setEditorVisible(false);
       setEditingNote(null);
+      setEditorBaseline(null);
       setValidationErrors({});
       notify(editingNote ? 'Изменения сохранены' : 'Заметка создана');
     });
@@ -196,6 +212,12 @@ export default function App() {
 
   async function executeConfirmation(): Promise<void> {
     if (!confirm) return;
+
+    if (confirm.kind === 'discard') {
+      setConfirm(null);
+      closeEditor();
+      return;
+    }
 
     await runTask(async () => {
       if (confirm.kind === 'delete') {
@@ -242,9 +264,10 @@ export default function App() {
   const confirmationCopy = getConfirmationCopy(confirm, mode);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar style="light" />
-      <View style={styles.app}>
+    <SafeAreaProvider>
+      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
+        <StatusBar style="light" />
+        <View style={styles.app}>
         <View style={styles.topbar}>
           <View style={styles.topbarInner}>
             <View style={styles.brandMark}>
@@ -335,7 +358,7 @@ export default function App() {
                     value={query}
                     onChangeText={setQuery}
                     placeholder="Поиск по словам, дате или времени"
-                    placeholderTextColor="#9099AD"
+                    placeholderTextColor={colors.inkMuted}
                     selectionColor={colors.red}
                     style={styles.searchInput}
                   />
@@ -345,7 +368,7 @@ export default function App() {
                       accessibilityRole="button"
                       accessibilityLabel="Очистить поиск"
                       onPress={() => setQuery('')}
-                      style={({ pressed }) => [styles.clearSearch, pressed && styles.pressed]}
+                    style={({ pressed }) => [styles.clearSearch, pressed && styles.pressed]}
                     >
                       <Ionicons name="close-circle" size={20} color={colors.lineStrong} />
                     </Pressable>
@@ -372,7 +395,12 @@ export default function App() {
                 <View style={styles.errorBanner}>
                   <Ionicons name="warning-outline" size={19} color={colors.redDark} />
                   <Text style={styles.errorBannerText}>{error}</Text>
-                  <Pressable onPress={() => setError(null)} accessibilityLabel="Закрыть ошибку">
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setError(null)}
+                    accessibilityLabel="Закрыть ошибку"
+                    style={({ pressed }) => [styles.inlineClose, pressed && styles.pressed]}
+                  >
                     <Ionicons name="close" size={18} color={colors.redDark} />
                   </Pressable>
                 </View>
@@ -429,7 +457,7 @@ export default function App() {
           errors={validationErrors}
           saving={busy}
           onChange={updateDraft}
-          onClose={closeEditor}
+          onClose={requestCloseEditor}
           onSave={() => void saveDraft()}
         />
 
@@ -453,8 +481,9 @@ export default function App() {
             setDeleted(null);
           }}
         />
-      </View>
-    </SafeAreaView>
+        </View>
+      </SafeAreaView>
+    </SafeAreaProvider>
   );
 }
 
@@ -476,6 +505,14 @@ function getConfirmationCopy(confirm: ConfirmState, mode: StorageMode) {
       title: 'Очистить хранилище?',
       message: `Все заметки режима ${STORAGE_MODE_LABELS[mode]} будут удалены. Данные другого режима сохранятся.`,
       confirmLabel: 'Очистить',
+      danger: true,
+    };
+  }
+  if (confirm?.kind === 'discard') {
+    return {
+      title: 'Не сохранять изменения?',
+      message: 'Внесённые в форму изменения будут потеряны. Сохранённые заметки не изменятся.',
+      confirmLabel: 'Не сохранять',
       danger: true,
     };
   }
@@ -604,7 +641,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     paddingVertical: 0,
   },
-  clearSearch: { padding: 4 },
+  clearSearch: {
+    width: 44,
+    height: 44,
+    marginRight: -9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   listHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -636,6 +679,14 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   errorBannerText: { flex: 1, color: colors.redDark, fontSize: 12, lineHeight: 17 },
+  inlineClose: {
+    width: 44,
+    height: 44,
+    marginVertical: -12,
+    marginRight: -12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   cards: { gap: 11 },
   loading: { minHeight: 300, alignItems: 'center', justifyContent: 'center', gap: 13 },
   loadingText: { color: colors.inkMuted, fontSize: 13 },
@@ -677,6 +728,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     marginTop: 30,
   },
-  pageFooterText: { color: '#8B95A9', fontSize: 10, textAlign: 'center' },
+  pageFooterText: { color: colors.inkMuted, fontSize: 10, textAlign: 'center' },
   pressed: { opacity: 0.65 },
 });

@@ -6,17 +6,13 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "scheme": "synergynotes",
-    "newArchEnabled": true,
-    "splash": {
-      "resizeMode": "contain",
-      "backgroundColor": "#F4F6FB"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "ru.synergy.practice.notes"
     },
     "android": {
       "package": "ru.synergy.practice.notes",
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#25365F"
       }
@@ -30,7 +26,8 @@
       "baseUrl": "/synergy-notes-mobile"
     },
     "plugins": [
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-font"
     ]
   }
 }

@@ -133,6 +133,12 @@ describe('note utilities', () => {
     expect(result.find((item) => item.id === 'n1')?.title).toBe('Обновлённая');
   });
 
+  test('keeps the most recently edited note when modes are merged', () => {
+    const current = [note({ title: 'Новая', updatedAt: '2026-08-11T11:00:00.000Z' })];
+    const incoming = [note({ title: 'Старая', updatedAt: '2026-08-11T10:00:00.000Z' })];
+    expect(mergeNotes(current, incoming)[0]?.title).toBe('Новая');
+  });
+
   test('formats a date for Russian display', () => {
     expect(formatRuDate('2026-08-11')).toBe('11.08.2026');
   });

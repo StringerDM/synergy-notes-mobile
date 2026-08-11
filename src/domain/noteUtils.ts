@@ -132,12 +132,18 @@ export function isNote(value: unknown): value is Note {
 export function normalizeStoredNotes(value: unknown): Note[] {
   if (!Array.isArray(value)) return [];
   const byId = new Map<string, Note>();
-  value.filter(isNote).forEach((note) => byId.set(note.id, note));
+  value.filter(isNote).forEach((note) => {
+    const existing = byId.get(note.id);
+    if (!existing || note.updatedAt >= existing.updatedAt) byId.set(note.id, note);
+  });
   return sortNotes([...byId.values()]);
 }
 
 export function mergeNotes(current: Note[], incoming: Note[]): Note[] {
   const byId = new Map(current.map((note) => [note.id, note]));
-  incoming.forEach((note) => byId.set(note.id, note));
+  incoming.forEach((note) => {
+    const existing = byId.get(note.id);
+    if (!existing || note.updatedAt >= existing.updatedAt) byId.set(note.id, note);
+  });
   return sortNotes([...byId.values()]);
 }

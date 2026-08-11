@@ -1,5 +1,5 @@
 import { Note, StorageMode } from '../domain/note';
-import { mergeNotes } from '../domain/noteUtils';
+import { mergeNotes, sortNotes } from '../domain/noteUtils';
 import { NotesStorage } from './NotesStorage';
 
 export interface TransferResult {
@@ -32,7 +32,12 @@ export class StorageCoordinator {
   }
 
   async addDemo(mode: StorageMode, demoNotes: Note[]): Promise<number> {
-    const merged = mergeNotes(await this.list(mode), demoNotes);
+    const current = await this.list(mode);
+    const existingIds = new Set(current.map((note) => note.id));
+    const merged = sortNotes([
+      ...current,
+      ...demoNotes.filter((note) => !existingIds.has(note.id)),
+    ]);
     await this.adapters[mode].replaceAll(merged);
     return merged.length;
   }

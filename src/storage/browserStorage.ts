@@ -2,35 +2,40 @@ import { normalizeStoredNotes, sortNotes } from '../domain/noteUtils';
 import { Note } from '../domain/note';
 import { NotesStorage } from './NotesStorage';
 
-const memoryFallback = new Map<string, string>();
+function getLocalStorage(): Storage {
+  try {
+    if (typeof globalThis.localStorage !== 'undefined') return globalThis.localStorage;
+  } catch {
+    // The user will receive a clear error below.
+  }
+  throw new Error('Браузер запретил доступ к локальному хранилищу. Измените настройки приватности.');
+}
 
 function readValue(key: string): string | null {
   try {
-    if (typeof globalThis.localStorage !== 'undefined') return globalThis.localStorage.getItem(key);
+    return getLocalStorage().getItem(key);
   } catch {
-    // Private browser modes may deny localStorage access.
+    throw new Error('Не удалось прочитать локальное хранилище браузера.');
   }
-  return memoryFallback.get(key) ?? null;
 }
 
 function writeValue(key: string, value: string): void {
   try {
-    if (typeof globalThis.localStorage !== 'undefined') {
-      globalThis.localStorage.setItem(key, value);
-      return;
-    }
+    getLocalStorage().setItem(key, value);
   } catch {
-    // Keep the application usable for the current session.
+    throw new Error('Не удалось сохранить заметки. Проверьте доступ и свободное место хранилища браузера.');
   }
-  memoryFallback.set(key, value);
 }
 
 function parseNotes(raw: string | null): Note[] {
   if (!raw) return [];
   try {
-    return normalizeStoredNotes(JSON.parse(raw));
+    const parsed: unknown = JSON.parse(raw);
+    const normalized = normalizeStoredNotes(parsed);
+    if (!Array.isArray(parsed) || normalized.length !== parsed.length) throw new Error();
+    return normalized;
   } catch {
-    return [];
+    throw new Error('Локальное хранилище содержит повреждённые данные и не было изменено.');
   }
 }
 

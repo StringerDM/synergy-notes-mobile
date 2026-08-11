@@ -114,8 +114,8 @@ const styles = StyleSheet.create({
   localBadgeText: { color: colors.success, fontSize: 10, fontWeight: '800' },
   buttons: { flexDirection: 'row', gap: 7 },
   iconButton: {
-    width: 36,
-    height: 34,
+    width: 44,
+    height: 44,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.line,

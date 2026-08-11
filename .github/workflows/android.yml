@@ -82,6 +82,6 @@ jobs:
           gh release create "${GITHUB_REF_NAME}" release/*
           --repo "${GITHUB_REPOSITORY}"
           --verify-tag
-          --prerelease
+          --latest
           --title "Synergy Notes ${GITHUB_REF_NAME}"
           --notes "Учебная предварительная сборка Android. APK подписан тестовым ключом и предназначен только для проверки Кейса № 4."
