@@ -13,7 +13,9 @@
     "lint": "expo lint",
     "test": "jest --runInBand",
     "test:ci": "jest --ci --runInBand",
-    "verify": "npm run typecheck && npm run lint && npm test && npm run build:web"
+    "verify": "npm run typecheck && npm run lint && npm test && npm run build:web",
+    "qa:serve": "node manual-qa/server.mjs",
+    "qa": "npm run build:web && npm run qa:serve"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",

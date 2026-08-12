@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Synergy Notes — Manual QA</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <div class="hero__brand">
+        <span class="hero__mark" aria-hidden="true">QA</span>
+        <div>
+          <p class="eyebrow">SYNERGY NOTES · КЕЙС № 4</p>
+          <h1>Лаборатория ручного тестирования</h1>
+          <p class="hero__copy">Изолированный прогон, контроль тестовых данных и готовый протокол результатов.</p>
+        </div>
+      </div>
+      <nav class="hero__actions" aria-label="Основные действия">
+        <a class="button button--light" href="/synergy-notes-mobile/" target="qa-app">Открыть приложение</a>
+        <button class="button button--outline" id="export-markdown" type="button">Экспорт Markdown</button>
+        <button class="button button--outline" id="export-json" type="button">Экспорт JSON</button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="summary" aria-label="Сводка прогона">
+        <div class="progress-card">
+          <div class="progress-card__head">
+            <div>
+              <span class="label">Прогресс прогона</span>
+              <strong id="progress-label">0 из 0</strong>
+            </div>
+            <span class="progress-card__percent" id="progress-percent">0%</span>
+          </div>
+          <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+        </div>
+        <div class="metric"><span class="metric__dot metric__dot--pass"></span><strong id="metric-pass">0</strong><span>Пройдено</span></div>
+        <div class="metric"><span class="metric__dot metric__dot--fail"></span><strong id="metric-fail">0</strong><span>Ошибки</span></div>
+        <div class="metric"><span class="metric__dot metric__dot--blocked"></span><strong id="metric-blocked">0</strong><span>Блокировано</span></div>
+        <div class="metric"><span class="metric__dot metric__dot--pending"></span><strong id="metric-pending">0</strong><span>Не выполнено</span></div>
+      </section>
+
+      <section class="workspace">
+        <aside class="sidebar">
+          <section class="panel">
+            <div class="panel__title"><span>01</span><h2>Параметры сессии</h2></div>
+            <label>Тестировщик<input id="tester" autocomplete="name" placeholder="Ф.И.О." /></label>
+            <label>Окружение<input id="environment" placeholder="Chrome 151 / Android 14" /></label>
+            <label>Сборка<input id="build" value="v1.0.0" /></label>
+            <label>Дата<input id="date" type="date" /></label>
+            <label>Общий комментарий<textarea id="summary-notes" rows="4" placeholder="Устройство, особенности прогона, ссылки на дефекты"></textarea></label>
+          </section>
+
+          <section class="panel">
+            <div class="panel__title"><span>02</span><h2>Тестовые данные web</h2></div>
+            <p class="muted">Действия затрагивают только два ключа заметок на этом локальном адресе. Журнал QA сохраняется отдельно.</p>
+            <button class="button button--danger-soft button--block" id="clear-app-data" type="button">Очистить данные приложения</button>
+            <div class="split-actions">
+              <button class="button button--soft" data-corrupt="sqlite" type="button">Повредить SQLite*</button>
+              <button class="button button--soft" data-corrupt="json" type="button">Повредить JSON*</button>
+            </div>
+            <p class="footnote">* В web это два отдельных ключа localStorage. Настоящие SQLite и JSON-файл проверяются в APK.</p>
+          </section>
+
+          <section class="panel">
+            <div class="panel__title"><span>03</span><h2>Сессия</h2></div>
+            <label class="file-button">Импортировать JSON<input id="import-json" type="file" accept="application/json,.json" /></label>
+            <button class="button button--soft button--block" id="reset-session" type="button">Сбросить отметки QA</button>
+            <p class="saved-state" id="saved-state" role="status">Изменения сохраняются автоматически</p>
+          </section>
+        </aside>
+
+        <section class="cases-panel">
+          <div class="toolbar">
+            <div>
+              <p class="eyebrow eyebrow--dark">ЧЕК-ЛИСТ</p>
+              <h2>Сценарии проверки</h2>
+            </div>
+            <div class="toolbar__controls">
+              <label class="search"><span class="sr-only">Поиск сценария</span><input id="search" type="search" placeholder="ID, название или ожидаемый результат" /></label>
+              <select id="scope" aria-label="Набор сценариев">
+                <option value="all">Полный регресс</option>
+                <option value="smoke">Smoke-набор</option>
+              </select>
+              <select id="platform" aria-label="Платформа">
+                <option value="all">Все платформы</option>
+                <option value="Web">Web</option>
+                <option value="Android">Android</option>
+                <option value="Android Debug">Android Debug</option>
+              </select>
+              <select id="status-filter" aria-label="Статус">
+                <option value="all">Все статусы</option>
+                <option value="pending">Не выполнено</option>
+                <option value="pass">Пройдено</option>
+                <option value="fail">Ошибка</option>
+                <option value="blocked">Блокировано</option>
+              </select>
+            </div>
+          </div>
+          <div class="active-filter" id="active-filter" role="status"></div>
+          <div class="case-list" id="case-list"></div>
+          <div class="empty" id="empty" hidden>По выбранным фильтрам сценарии не найдены.</div>
+        </section>
+      </section>
+    </main>
+
+    <dialog id="confirm-dialog">
+      <form method="dialog">
+        <h2 id="confirm-title">Подтвердите действие</h2>
+        <p id="confirm-copy"></p>
+        <div class="dialog-actions">
+          <button class="button button--soft" value="cancel">Отмена</button>
+          <button class="button button--danger" value="confirm">Продолжить</button>
+        </div>
+      </form>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="./cases.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>

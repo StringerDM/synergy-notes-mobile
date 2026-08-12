@@ -6,6 +6,7 @@
 Учебное мобильное приложение для создания и ведения деловых заметок. Проект выполнен в рамках технологической практики Университета «Синергия».
 
 - [Открыть веб-демо](https://stringerdm.github.io/synergy-notes-mobile/)
+- [Открыть панель ручного QA](https://stringerdm.github.io/synergy-notes-mobile/manual-qa/)
 - [Скачать Android APK](https://github.com/StringerDM/synergy-notes-mobile/releases/latest)
 - [Посмотреть исходный код](https://github.com/StringerDM/synergy-notes-mobile)
 
@@ -67,6 +68,16 @@ npm run verify
 
 Она выполняет проверку типов, линтинг, 29 модульных тестов и экспорт веб-приложения.
 
+## Ручное тестирование
+
+В проект включена изолированная QA-лаборатория с 47 сценариями, автосохранением результатов и экспортом протокола в Markdown/JSON. На Windows она запускается командой:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\manual-qa\Start-ManualQA.ps1
+```
+
+Подробный порядок web- и Android-проверки описан в [`manual-qa/README.md`](manual-qa/README.md). Для Android предусмотрена загрузка APK последнего выпуска с автоматической сверкой SHA-256.
+
 ## Структура
 
 ```text
@@ -77,6 +88,7 @@ src/storage/StorageCoordinator  единый слой операций и пер
 src/storage/*.native.ts         SQLite и JSON-файл на мобильном устройстве
 src/storage/*.web.ts            браузерные локальные адаптеры
 screenshots/                    иллюстрации работы приложения
+manual-qa/                      ручные сценарии, QA-панель и инструменты запуска
 .github/workflows/              проверки, GitHub Pages и сборка Android APK
 ```
 

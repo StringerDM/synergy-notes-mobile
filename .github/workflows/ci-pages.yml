@@ -48,6 +48,12 @@ jobs:
       - name: Собрать веб-приложение
         run: npm run build:web
 
+      - name: Добавить панель ручного QA
+        if: github.event_name != 'pull_request'
+        run: |
+          mkdir -p dist/manual-qa
+          cp manual-qa/index.html manual-qa/styles.css manual-qa/cases.js manual-qa/app.js dist/manual-qa/
+
       - name: Подготовить GitHub Pages
         if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v6
