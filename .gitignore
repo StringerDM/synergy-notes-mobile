@@ -16,3 +16,6 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+manual-qa/.runtime/
+manual-qa/evidence/*
+!manual-qa/evidence/.gitkeep
